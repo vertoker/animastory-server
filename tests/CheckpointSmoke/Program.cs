@@ -60,17 +60,31 @@ try
         socket => socket.SetRequestHeader("Authorization", "Bearer " + token));
     byte[] deleted;
     await using (var service = new BcrdtCollaborationService(new BcrdtCollaborationOptions(), transport, null))
+    await using (var peerService = new BcrdtCollaborationService(new BcrdtCollaborationOptions(), transport, null))
     {
         var shared = await service.OpenAsync(project, cancellationToken: timeout.Token);
-        while (!shared.IsSynced) await Task.Delay(25, timeout.Token);
+        var peer = await peerService.OpenAsync(project, cancellationToken: timeout.Token);
+        while (!shared.IsSynced || !peer.IsSynced) await Task.Delay(25, timeout.Token);
         var sync = shared.Sync!;
-        await sync.InvokeAsync(() => shared.Crdt.GetText("script").Insert(0, "A😀B"), timeout.Token);
+        var peerSync = peer.Sync!;
+        await Task.WhenAll(
+            sync.InvokeAsync(() => shared.Crdt.GetText("script").Insert(0, "A😀B"), timeout.Token).AsTask(),
+            peerSync.InvokeAsync(() => peer.Crdt.GetText("script").Insert(0, "第二"), timeout.Token).AsTask());
+        var frontier = await sync.InvokeAsync(() => shared.Crdt.GetText("script").ToString(), timeout.Token);
+        while (!frontier.Contains("A😀B", StringComparison.Ordinal) || !frontier.Contains("第二", StringComparison.Ordinal))
+        {
+            await Task.Delay(25, timeout.Token);
+            frontier = await sync.InvokeAsync(() => shared.Crdt.GetText("script").ToString(), timeout.Token);
+        }
         var inserted = await sync.InvokeAsync(() => BcrdtSnapshot.Capture(shared.Crdt).Encode(), timeout.Token);
         await ExpectCheckpoint(inserted);
-        await sync.InvokeAsync(() => shared.Crdt.GetText("script").Delete(1, 2), timeout.Token);
+        await sync.InvokeAsync(() => shared.Crdt.GetText("script").Delete(frontier.IndexOf("😀", StringComparison.Ordinal), 2), timeout.Token);
         deleted = await sync.InvokeAsync(() => BcrdtSnapshot.Capture(shared.Crdt).Encode(), timeout.Token);
         Check(!inserted.SequenceEqual(deleted), "deletion must change the checkpoint");
         await ExpectCheckpoint(deleted);
+        var expected = frontier.Replace("😀", "", StringComparison.Ordinal);
+        while (await peerSync.InvokeAsync(() => peer.Crdt.GetText("script").ToString(), timeout.Token) != expected)
+            await Task.Delay(25, timeout.Token);
     }
 
     server.Kill(entireProcessTree: true);
@@ -79,7 +93,7 @@ try
     server = StartServer();
     await Ready();
     await ExpectCheckpoint(deleted);
-    Console.WriteLine("Verified authentication, capability, insertion/deletion snapshots, no-store, and persistence across abrupt restart.");
+    Console.WriteLine("Verified authentication, capability, two simultaneous writers, deletion snapshots, no-store, and persistence across abrupt restart.");
 }
 finally
 {
