@@ -47,9 +47,10 @@ app.MapGet("/api/session/{documentId}", (HttpContext context, string documentId)
 {
     if (!IsAuthorized(context)) return Results.Unauthorized();
     return projectId.IsMatch(documentId)
-        ? Results.Ok(new { project = documentId })
+        ? Results.Ok(new { project = documentId, media = 1 })
         : Results.BadRequest();
 });
+MediaEndpoints.Map(app, Path.Combine(dataDirectory, "media"), projectId, IsAuthorized);
 app.MapBitBcrdtWebSocket("/ws/{documentId}", authorize: (_, _) => ValueTask.FromResult(true),
     options: new BcrdtWebSocketEndpointOptions { DocumentHost = app.Services.GetRequiredService<BcrdtDocumentHost>() });
 app.Run("http://127.0.0.1:5087");

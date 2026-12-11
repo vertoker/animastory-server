@@ -16,3 +16,9 @@ The service listens on `127.0.0.1:5087`. Check `GET /health` and enter the addre
 
 
 [HTTPS deployment](docs/https-deployment.md)
+
+## Project media
+
+The authenticated `/api/projects/{id}/media/{sha256}` route stores immutable media per project. `HEAD` reports upload progress, bounded `PATCH` requests resume uploads, and `GET` supports HTTP byte ranges. A file becomes available after SHA-256 verification. Keep the `media/` directory within `ANIMASTORY_DATA` when backing up a project.
+
+Set `ANIMASTORY_URL` and `ANIMASTORY_TOKEN`, then run `./tests/media-smoke.ps1` to exercise authorization, resume, digest verification and byte ranges against a running server.
