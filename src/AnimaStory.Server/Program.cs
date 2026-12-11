@@ -11,10 +11,11 @@ if (string.IsNullOrWhiteSpace(token) || token.Length < 32)
 var expectedToken = SHA256.HashData(Encoding.UTF8.GetBytes("Bearer " + token));
 var dataDirectory = Path.GetFullPath(builder.Configuration["ANIMASTORY_DATA"] ?? "data");
 Directory.CreateDirectory(dataDirectory);
+var documentStore = new BcrdtFileSystemDocumentStore(dataDirectory);
 builder.Services.AddBitBcrdtRelayConnections();
 builder.Services.AddBitBcrdtDocumentHost(_ => new BcrdtDocumentHostOptions
 {
-    Store = new BcrdtFileSystemDocumentStore(dataDirectory)
+    Store = documentStore
 });
 
 var app = builder.Build();
@@ -47,8 +48,27 @@ app.MapGet("/api/session/{documentId}", (HttpContext context, string documentId)
 {
     if (!IsAuthorized(context)) return Results.Unauthorized();
     return projectId.IsMatch(documentId)
-        ? Results.Ok(new { project = documentId, media = 1 })
+        ? Results.Ok(new { project = documentId, media = 1, checkpoint = 1 })
         : Results.BadRequest();
+});
+app.MapGet("/api/session/{documentId}/checkpoint", async (HttpContext context, string documentId, BcrdtDocumentHost host) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    if (!IsAuthorized(context)) return Results.Unauthorized();
+    if (!projectId.IsMatch(documentId)) return Results.BadRequest();
+
+    // Capture under the host lock first. A later write may arrive while flushing, but the
+    // returned frontier is covered by this flush and cannot include an unflushed write.
+    var snapshot = await host.ReadAsync(documentId, BcrdtSnapshot.Capture, context.RequestAborted);
+    await host.FlushAsync(documentId).WaitAsync(context.RequestAborted);
+    // A previous flush can consume a permanent write failure. Verify the store still
+    // contains this frontier, including deletions, before acknowledging it.
+    var stored = await documentStore.LoadAsync(documentId, context.RequestAborted);
+    using var persisted = new BcrdtDocument();
+    if (stored.Update is { Length: > 0 } update) persisted.ApplyUpdate(update);
+    if (!CheckpointCoverage.Covers(BcrdtSnapshot.Capture(persisted), snapshot))
+        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    return Results.Bytes(snapshot.Encode(), "application/octet-stream");
 });
 MediaEndpoints.Map(app, Path.Combine(dataDirectory, "media"), projectId, IsAuthorized);
 app.MapBitBcrdtWebSocket("/ws/{documentId}", authorize: (_, _) => ValueTask.FromResult(true),
