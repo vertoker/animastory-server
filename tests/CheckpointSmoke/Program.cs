@@ -59,6 +59,7 @@ try
     var transport = new BcrdtWebSocketTransportFactory("http://127.0.0.1:5087/ws/{documentId}",
         socket => socket.SetRequestHeader("Authorization", "Bearer " + token));
     byte[] deleted;
+    string expected;
     await using (var service = new BcrdtCollaborationService(new BcrdtCollaborationOptions(), transport, null))
     await using (var peerService = new BcrdtCollaborationService(new BcrdtCollaborationOptions(), transport, null))
     {
@@ -82,7 +83,7 @@ try
         deleted = await sync.InvokeAsync(() => BcrdtSnapshot.Capture(shared.Crdt).Encode(), timeout.Token);
         Check(!inserted.SequenceEqual(deleted), "deletion must change the checkpoint");
         await ExpectCheckpoint(deleted);
-        var expected = frontier.Replace("😀", "", StringComparison.Ordinal);
+        expected = frontier.Replace("😀", "", StringComparison.Ordinal);
         while (await peerSync.InvokeAsync(() => peer.Crdt.GetText("script").ToString(), timeout.Token) != expected)
             await Task.Delay(25, timeout.Token);
     }
@@ -93,6 +94,13 @@ try
     server = StartServer();
     await Ready();
     await ExpectCheckpoint(deleted);
+    await using (var freshService = new BcrdtCollaborationService(new BcrdtCollaborationOptions(), transport, null))
+    {
+        var fresh = await freshService.OpenAsync(project, cancellationToken: timeout.Token);
+        while (!fresh.IsSynced) await Task.Delay(25, timeout.Token);
+        var actual = await fresh.Sync!.InvokeAsync(() => fresh.Crdt.GetText("script").ToString(), timeout.Token);
+        Check(actual == expected, "fresh client must recover the deleted text after restart");
+    }
     Console.WriteLine("Verified authentication, capability, two simultaneous writers, deletion snapshots, no-store, and persistence across abrupt restart.");
 }
 finally
