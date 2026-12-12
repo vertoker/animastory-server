@@ -37,3 +37,5 @@ dotnet run --project tests/CheckpointSmoke -- src/Animastory.Server/bin/Debug/ne
 ```
 
 The test starts its own server with a temporary data directory, checks authentication and deletion-aware checkpoints, kills the test server, and verifies the checkpoint after a restart.
+The opt-in collaboration load test creates a separate project on the selected server. Set ANIMASTORY_TEST_ORIGIN to an HTTPS origin or a loopback HTTP origin and ANIMASTORY_TEST_TOKEN to that server token, then run dotnet run --project tests/CollaborationLoad. It connects 10 clients, checks 500 concurrent edits and verifies convergence with a fresh client. The test project remains on the server.
+For a local 128 MiB resumable media test, build the server and run python tests/media-load.py src/Animastory.Server/bin/Debug/net10.0/Animastory.Server.dll. It starts a short-lived server on loopback port 5087, creates temporary data and removes it after the run. The port must be free.
