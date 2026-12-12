@@ -50,7 +50,18 @@ enable_site nginx-http.conf animastory-http
 certbot certonly --webroot -w "$webroot" --cert-name "$domain" -d "$domain" --keep-until-expiring --non-interactive
 enable_site nginx-https.conf animastory-https
 
-curl --noproxy '*' --fail --silent --show-error --max-time 10 --resolve "$domain:443:127.0.0.1" "https://$domain/health"
+ready=no
+for attempt in $(seq 1 30); do
+    if curl --noproxy '*' --fail --silent --max-time 3 --resolve "$domain:443:127.0.0.1" "https://$domain/health"; then
+        ready=yes
+        break
+    fi
+    sleep 1
+done
+if [ "$ready" != yes ]; then
+    echo 'HTTPS health check failed after waiting for Nginx reload.' >&2
+    exit 1
+fi
 printf '\n'
 systemctl enable --now certbot.timer
 certbot renew --cert-name "$domain" --dry-run --run-deploy-hooks

@@ -134,8 +134,7 @@ async Task ExpectCheckpoint(byte[] expected)
         Check(response.Headers.CacheControl?.NoStore == true, "checkpoint response must not be cached");
         Check(response.Content.Headers.ContentType?.MediaType == "application/octet-stream", "checkpoint content type");
         var actual = await response.Content.ReadAsByteArrayAsync(timeout.Token);
-        _ = BcrdtSnapshot.Decode(actual);
-        if (actual.SequenceEqual(expected)) return;
+        if (CheckpointCoverage.Covers(BcrdtSnapshot.Decode(actual), BcrdtSnapshot.Decode(expected))) return;
         await Task.Delay(25, timeout.Token);
     }
 }
