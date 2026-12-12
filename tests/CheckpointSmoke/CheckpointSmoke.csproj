@@ -8,6 +8,6 @@
   <ItemGroup>
     <PackageReference Include="Bit.Bcrdt" Version="11.1.0" />
     <PackageReference Include="Microsoft.Extensions.Validation" Version="10.0.16" />
-    <ProjectReference Include="../../src/AnimaStory.Server/AnimaStory.Server.csproj" />
+    <ProjectReference Include="../../src/Animastory.Server/Animastory.Server.csproj" />
   </ItemGroup>
 </Project>

@@ -21,7 +21,7 @@ using (var doc = new BcrdtDocument())
     Check(!CheckpointCoverage.Covers(deleted, later), "a missing insertion cannot be acknowledged");
 }
 
-if (args.Length != 1) throw new ArgumentException("Supply the built AnimaStory.Server.dll path.");
+if (args.Length != 1) throw new ArgumentException("Supply the built Animastory.Server.dll path.");
 var serverPath = Path.GetFullPath(args[0]);
 var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
 var directory = Path.Combine(Path.GetTempPath(), "animastery-checkpoint-" + Guid.NewGuid().ToString("N"));

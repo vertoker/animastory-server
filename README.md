@@ -1,13 +1,13 @@
-# AnimaStory Server
+# Animastory Server
 
-The self-hosted collaboration server for [AnimaStory](https://github.com/vertoker/animastory).
+The self-hosted collaboration server for [Animastory](https://github.com/vertoker/animastory).
 
 ## Run the prototype
 
 Use the .NET 10 SDK. Supply `ANIMASTORY_TOKEN` as a random secret of at least 32 characters and optionally `ANIMASTORY_DATA` as the document store path.
 
 ```sh
-dotnet run --project src/AnimaStory.Server --no-launch-profile
+dotnet run --project src/Animastory.Server --no-launch-profile
 ```
 
 The service listens on `127.0.0.1:5087`. Check `GET /health` and enter the address and token in the client. A remote workstation can reach the prototype using an SSH local port forward. Use a valid TLS reverse proxy for HTTPS. The token grants access to the prototype instance. Use a dedicated test instance and sample projects.
@@ -32,8 +32,8 @@ The host captures the frontier under its document lock, then waits for the store
 To run the isolated checkpoint smoke test, stop any service using loopback port 5087, then run:
 
 ```sh
-dotnet build src/AnimaStory.Server
-dotnet run --project tests/CheckpointSmoke -- src/AnimaStory.Server/bin/Debug/net10.0/AnimaStory.Server.dll
+dotnet build src/Animastory.Server
+dotnet run --project tests/CheckpointSmoke -- src/Animastory.Server/bin/Debug/net10.0/Animastory.Server.dll
 ```
 
 The test starts its own server with a temporary data directory, checks authentication and deletion-aware checkpoints, kills the test server, and verifies the checkpoint after a restart.

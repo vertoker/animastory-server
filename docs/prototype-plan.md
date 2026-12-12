@@ -1,8 +1,8 @@
-# AnimaStory Server collaborative prototype
+# Animastory Server collaborative prototype
 
 ## Goal
 
-Two [AnimaStory clients](https://github.com/vertoker/animastory) share a Markdown script and clip links. The server persists collaborative state so a fresh client can resume after a restart.
+Two [Animastory clients](https://github.com/vertoker/animastory) share a Markdown script and clip links. The server persists collaborative state so a fresh client can resume after a restart.
 
 ## Architecture
 

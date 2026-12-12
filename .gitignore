@@ -481,4 +481,4 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
-/src/AnimaStory.Server/data/
+/src/Animastory.Server/data/
